@@ -1,0 +1,57 @@
+{
+  "project": "Edge-Case Breaker",
+  "dataset": {
+    "name": "EvalPlus HumanEval+",
+    "version": "v0.1.10",
+    "url": "https://github.com/evalplus/humanevalplus_release/releases/tag/v0.1.10",
+    "license": "Apache-2.0; underlying HumanEval data also MIT; see bundled notices"
+  },
+  "sample_release": {
+    "name": "EvalPlus pre-generated HumanEval completions",
+    "version": "v0.1.0",
+    "url": "https://github.com/evalplus/evalplus/releases/tag/v0.1.0",
+    "license": "Apache-2.0 release repository"
+  },
+  "artifacts": [
+    {
+      "path": "data/benchmarks/HUMANEVAL_MIT_LICENSE",
+      "bytes": 1083,
+      "sha256": "bcba3de214851cce46ed5af42d6698044616eeace887c3231bc7a20474ab639e"
+    },
+    {
+      "path": "data/benchmarks/HumanEvalPlus.jsonl.gz",
+      "bytes": 936542,
+      "sha256": "e62f4130146963d969da64553f407a66e52d095adbfed4ee6733b4d59e14a3ed"
+    },
+    {
+      "path": "data/benchmarks/LICENSE.txt",
+      "bytes": 11549,
+      "sha256": "b0b08821a8c2b49e0f296b0b498c17d6e19b0439d1e4dd9cdb5f37712993c8a7"
+    },
+    {
+      "path": "data/raw/EVALPLUS_APACHE_LICENSE.txt",
+      "bytes": 11549,
+      "sha256": "b0b08821a8c2b49e0f296b0b498c17d6e19b0439d1e4dd9cdb5f37712993c8a7"
+    },
+    {
+      "path": "data/raw/chatgpt_temp_0.8.zip",
+      "bytes": 15717704,
+      "sha256": "d30c99aae23e4a8ed9e7ca23c4f25735237c8de7f37a5c02272a8f45da7b68f7"
+    },
+    {
+      "path": "data/raw/code-llama-7b_temp_0.8.zip",
+      "bytes": 18925767,
+      "sha256": "56d05614e56204b02f9813c357d5c237e5216ae316b3b92bed4f15032ea54873"
+    },
+    {
+      "path": "data/raw/gpt-4-1106-preview_temp_0.0.zip",
+      "bytes": 99057,
+      "sha256": "cad51c9c1d1f0491adc79cbb5739e10891472497e391d510cbd27ed9707b6015"
+    },
+    {
+      "path": "data/raw/mistral-7b_temp_0.8.zip",
+      "bytes": 18389179,
+      "sha256": "d685f1e53d9c16dcb2b1c152dcaa9f39f6a634c06e6e8144ce257c92244bf576"
+    }
+  ]
+}

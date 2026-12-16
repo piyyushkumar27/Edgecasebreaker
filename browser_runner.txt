@@ -1,0 +1,106 @@
+import base64, builtins, json, sys
+_original_import = builtins.__import__
+def _browser_restricted_import(name, globals=None, locals=None, fromlist=(), level=0):
+    if not level and name.partition('.')[0] in {'js', 'pyodide'}:
+        raise ImportError('JavaScript interop is disabled in this test runner.')
+    return _original_import(name, globals, locals, fromlist, level)
+builtins.__import__ = _browser_restricted_import
+sys.modules['js'] = None
+sys.modules['pyodide'] = None
+_payload = json.loads(base64.b64decode(__payload_b64).decode('utf-8'))
+_candidate_ns = {}
+_reference_ns = {}
+try:
+    exec(compile(_payload['candidate'], '<candidate>', 'exec'), _candidate_ns)
+    exec(compile(_payload['reference'], '<reference>', 'exec'), _reference_ns)
+    _candidate_fn = _candidate_ns.get(_payload['function_name'])
+    _reference_fn = _reference_ns.get(_payload['function_name'])
+    if not callable(_candidate_fn): raise ValueError('Candidate does not define the selected function.')
+    if not callable(_reference_fn): raise ValueError('Reference does not define the selected function.')
+except BaseException as _e:
+    _result = {'error': 'setup', 'message': type(_e).__name__ + ': ' + str(_e)[:400]}
+else:
+    def _equal(_a, _b):
+        try: return bool(_a == _b)
+        except BaseException: return False
+    def _repr(_x):
+        try: return repr(_x)[:800]
+        except BaseException: return '<unprintable result>'
+    def _failed(_x):
+        try:
+            _expected = _reference_fn(_x)
+        except BaseException as _e:
+            return {'reference_error': type(_e).__name__ + ': ' + str(_e)[:300]}
+        try:
+            _actual = _candidate_fn(_x)
+        except BaseException as _e:
+            return {'failed': True, 'expected': _repr(_expected), 'actual': 'raises ' + type(_e).__name__ + ': ' + str(_e)[:300], 'crash': True}
+        return {'failed': not _equal(_expected, _actual), 'expected': _repr(_expected), 'actual': _repr(_actual), 'crash': False}
+    _all = []
+    _seen_minima = {}
+    _ref_problem = None
+    for _case in _payload['cases']:
+        _x = _case['input']
+        _out = _failed(_x)
+        if 'reference_error' in _out:
+            _ref_problem = {'input': _repr(_x), 'message': _out['reference_error']}
+            break
+        if _out['failed']:
+            _original = _x
+            _current = _x
+            _budget = 24
+            _kind = _payload['input_type']
+            def _try_shrink(_candidate):
+                global _budget
+                if _budget <= 0: return False
+                _budget -= 1
+                _check = _failed(_candidate)
+                return bool(_check.get('failed'))
+            if isinstance(_current, list):
+                _changed = True
+                while _changed and _current and _budget > 0:
+                    _changed = False
+                    _step = max(1, len(_current)//2)
+                    for _size in sorted({_step, 1}, reverse=True):
+                        for _start in range(0, len(_current)-_size+1):
+                            _candidate = _current[:_start] + _current[_start+_size:]
+                            if _try_shrink(_candidate):
+                                _current = _candidate
+                                _changed = True
+                                break
+                        if _changed: break
+                _simple = 0 if _kind == 'list[int]' else (0.0 if _kind == 'list[float]' else '')
+                for _index in range(len(_current)):
+                    if _budget <= 0: break
+                    _candidate = list(_current)
+                    _candidate[_index] = _simple
+                    if _try_shrink(_candidate): _current = _candidate
+            elif isinstance(_current, str):
+                _changed = True
+                while _changed and _current and _budget > 0:
+                    _changed = False
+                    _step = max(1, len(_current)//2)
+                    for _size in sorted({_step, 1}, reverse=True):
+                        for _start in range(0, len(_current)-_size+1):
+                            _candidate = _current[:_start] + _current[_start+_size:]
+                            if _try_shrink(_candidate):
+                                _current = _candidate
+                                _changed = True
+                                break
+                        if _changed: break
+            elif isinstance(_current, (int, float)) and not isinstance(_current, bool):
+                _candidates = [0, 1, -1, _current//2, 100, -100] if isinstance(_current, int) else [0.0, 1.0, -1.0, _current/2, 100.0, -100.0]
+                for _candidate in _candidates:
+                    if _budget <= 0: break
+                    if _candidate != _current and _try_shrink(_candidate): _current = _candidate
+            _minimized = _failed(_current)
+            _expected_repr = _minimized.get('expected', _out.get('expected', '?'))
+            _actual_repr = _minimized.get('actual', _out.get('actual', '?'))
+            _fingerprint = (_repr(_current), _expected_repr, _actual_repr)
+            if _fingerprint in _seen_minima:
+                _all[_seen_minima[_fingerprint]]['also_seen'] += 1
+            else:
+                _seen_minima[_fingerprint] = len(_all)
+                _all.append({'category': _case['category'], 'input': _repr(_original), 'minimized_input': _repr(_current), 'expected': _expected_repr, 'actual': _actual_repr, 'crash': bool(_minimized.get('crash', _out.get('crash'))), 'pytest_input': repr(_current), 'pytest_expected': _expected_repr, 'also_seen': 0})
+    _result = {'error': 'reference' if _ref_problem else None, 'reference_problem': _ref_problem, 'cases': len(_payload['cases']), 'failures': len(_all), 'items': _all[:8]}
+_result_json = json.dumps(_result, ensure_ascii=False)
