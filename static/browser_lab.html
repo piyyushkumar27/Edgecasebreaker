@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edge-Case Breaker · Browser Lab</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 12px;
+      background: #080d12;
+      color: #e8f0f4;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+  </style>
+</head>
+<body>
+<section id="ecb-browser-lab" aria-labelledby="ecb-lab-title">
+  <style>
+    #ecb-browser-lab { --lab-bg:#101820; --lab-line:#263844; --lab-text:#e8f0f4; --lab-muted:#9cafba; --lab-cyan:#42e5cf; --lab-red:#ff667d; --lab-amber:#ffc45c; color:var(--lab-text); font:inherit; }
+    #ecb-browser-lab * { box-sizing:border-box; }
+    #ecb-browser-lab h2,#ecb-browser-lab h3 { color:var(--lab-text); margin:.35rem 0 .75rem; }
+    #ecb-browser-lab h2 { font-size:1.5rem; }
+    #ecb-browser-lab h3 { font-size:1.08rem; }
+    #ecb-browser-lab p { color:var(--lab-muted); margin:.35rem 0 .8rem; }
+    #ecb-browser-lab .lab-privacy { border:1px solid #33746f; background:linear-gradient(120deg,#102a2d,#101820); border-radius:14px; padding:14px 16px; color:#d7f8f1; }
+    #ecb-browser-lab .lab-privacy strong { color:var(--lab-cyan); }
+    #ecb-browser-lab .lab-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:.9rem 0; }
+    #ecb-browser-lab .lab-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+    #ecb-browser-lab label { color:var(--lab-text); font-size:.9rem; font-weight:650; }
+    #ecb-browser-lab input,#ecb-browser-lab select,#ecb-browser-lab textarea { width:100%; background:#0b1117; color:var(--lab-text); border:1px solid #344753; border-radius:9px; padding:10px 11px; font:inherit; }
+    #ecb-browser-lab textarea { min-height:160px; resize:vertical; font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; tab-size:4; }
+    #ecb-browser-lab .lab-small textarea { min-height:120px; }
+    #ecb-browser-lab input:focus,#ecb-browser-lab select:focus,#ecb-browser-lab textarea:focus { outline:2px solid var(--lab-cyan); outline-offset:1px; }
+    #ecb-browser-lab .lab-examples { display:flex; flex-wrap:wrap; gap:8px; margin:.8rem 0 1rem; }
+    #ecb-browser-lab button { cursor:pointer; color:var(--lab-cyan); background:#102a2d; border:1px solid #33746f; border-radius:10px; padding:9px 13px; font:inherit; font-weight:650; font-size:.9rem; min-height:40px; }
+    #ecb-browser-lab button:hover:not(:disabled) { border-color:var(--lab-cyan); color:#fff; }
+    #ecb-browser-lab button:disabled { opacity:.55; cursor:wait; }
+    #ecb-browser-lab .lab-primary { background:#123a3d; }
+    #ecb-browser-lab .lab-actions { display:flex; flex-wrap:wrap; gap:9px; align-items:center; margin:.9rem 0; }
+    #ecb-browser-lab .lab-status { color:var(--lab-muted); font-size:.9rem; }
+    #ecb-browser-lab .lab-status[data-kind="error"] { color:var(--lab-red); }
+    #ecb-browser-lab .lab-status[data-kind="ok"] { color:var(--lab-cyan); }
+    #ecb-browser-lab .lab-result { border:1px solid var(--lab-line); background:#0d151c; border-radius:13px; padding:14px; margin:.8rem 0; }
+    #ecb-browser-lab .lab-result[data-state="fail"] { border-color:#8f3547; }
+    #ecb-browser-lab .lab-result[data-state="pass"] { border-color:#33746f; }
+    #ecb-browser-lab .lab-result h3 { margin-top:0; }
+    #ecb-browser-lab .lab-failure { border-top:1px solid var(--lab-line); padding:12px 0 4px; }
+    #ecb-browser-lab .lab-failure:first-child { border-top:0; }
+    #ecb-browser-lab .lab-failure code,#ecb-browser-lab pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+    #ecb-browser-lab pre { max-height:230px; overflow:auto; background:#080d12; color:#d7e4e9; border:1px solid var(--lab-line); border-radius:9px; padding:10px; font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+    #ecb-browser-lab .lab-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    #ecb-browser-lab .lab-pair small { display:block; color:var(--lab-muted); margin-bottom:5px; }
+    #ecb-browser-lab .lab-warning { border-left:3px solid var(--lab-amber); padding:8px 11px; background:#211c13; color:#f6dfa9; font-size:.88rem; }
+    #ecb-browser-lab .lab-limit { font-size:.82rem; }
+    @media(max-width:700px) { #ecb-browser-lab .lab-grid,#ecb-browser-lab .lab-pair { grid-template-columns:1fr; } #ecb-browser-lab textarea { min-height:140px; } }
+  </style>
+
+  <h2 id="ecb-lab-title">Test my code</h2>
+  <p>Paste a Python function and compare it with a reference on generated boundary cases. Begin with a one-click example, or define a one-argument function and provide a trusted reference.</p>
+  <div class="lab-privacy"><strong>Private by design:</strong> code and results stay in this browser. Python runs in a disposable WebAssembly worker—not on this server—and is never saved or uploaded. The app serves the Pyodide runtime files on first use; your code is not included in those requests.</div>
+
+  <h3>Try a buggy example</h3>
+  <div class="lab-examples">
+    <button type="button" data-example="rolling">▶ Rolling maximum · off-by-one</button>
+    <button type="button" data-example="clamp">▶ Clamp · upper boundary</button>
+    <button type="button" data-example="empty">▶ First character · empty string</button>
+  </div>
+
+  <div class="lab-grid">
+    <div class="lab-field"><label for="ecb-fn">Function name</label><input id="ecb-fn" value="" maxlength="80" placeholder="for example, rolling_max" autocomplete="off"></div>
+    <div class="lab-field"><label for="ecb-type">One input argument</label><select id="ecb-type"><option value="int">int</option><option value="float">float</option><option value="str">str</option><option value="list[int]">list[int]</option><option value="list[float]">list[float]</option><option value="list[str]">list[str]</option></select></div>
+  </div>
+
+  <div class="lab-grid">
+    <div class="lab-field"><label for="ecb-candidate">Your function <span style="color:#9cafba;font-weight:400">(paste AI-written or your own code)</span></label><textarea id="ecb-candidate" maxlength="20000" spellcheck="false" placeholder="def your_function(value):&#10;    ..."></textarea></div>
+    <div class="lab-field lab-small"><label for="ecb-reference">Trusted reference function</label><textarea id="ecb-reference" maxlength="20000" spellcheck="false" placeholder="def your_function(value):&#10;    # A simple, trusted version&#10;    ..."></textarea><p class="lab-limit">Reference and candidate must define the selected function name and accept one positional argument. Keep reference code independent and straightforward.</p></div>
+  </div>
+
+  <div class="lab-warning">Limits: one pure, synchronous Python function; one argument; built-in scalar/list types; up to 32 generated cases. The worker is killed after 6 seconds; the pinned Pyodide 315.0.0-alpha.3 pre-release runtime has a configured 128 MiB WebAssembly heap cap. Ordinary Python-to-JavaScript interop and network APIs are blocked. This is a convenience sandbox, not a security boundary for deliberately malicious code. The pre-release runtime is experimental; replace it with a stable capped build before public release. This lightweight checker is not a proof or a full Python environment.</div>
+  <div class="lab-actions"><button type="button" id="ecb-run" class="lab-primary">Run tests in this browser</button><span id="ecb-status" class="lab-status" role="status" aria-live="polite">Choose an example or enter a function and reference.</span></div>
+  <div id="ecb-output" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    const root = document.getElementById('ecb-browser-lab');
+    if (!root || root.dataset.initialized === 'yes') return;
+    root.dataset.initialized = 'yes';
+    const $ = (selector) => root.querySelector(selector);
+    const nameEl = $('#ecb-fn'), typeEl = $('#ecb-type'), candidateEl = $('#ecb-candidate'), refEl = $('#ecb-reference');
+    const runButton = $('#ecb-run'), statusEl = $('#ecb-status'), outputEl = $('#ecb-output');
+    const CDN = new URL('./pyodide/', window.location.href).href;
+    const RUNNER_B64 = 'aW1wb3J0IGJhc2U2NCwgYnVpbHRpbnMsIGNvcHksIGpzb24sIHN5cwppZiBub3QgZ2V0YXR0cihidWlsdGlucy5fX2ltcG9ydF9fLCAnX2VjYl9yZXN0cmljdGVkJywgRmFsc2UpOgogICAgZGVmIF9tYWtlX3Jlc3RyaWN0ZWRfaW1wb3J0KF9vcmlnKToKICAgICAgICBkZWYgX2Jyb3dzZXJfcmVzdHJpY3RlZF9pbXBvcnQobmFtZSwgZ2xvYmFscz1Ob25lLCBsb2NhbHM9Tm9uZSwgZnJvbWxpc3Q9KCksIGxldmVsPTApOgogICAgICAgICAgICBpZiBub3QgbGV2ZWwgYW5kIG5hbWUucGFydGl0aW9uKCcuJylbMF0gaW4geydqcycsICdweW9kaWRlJ306CiAgICAgICAgICAgICAgICByYWlzZSBJbXBvcnRFcnJvcignSmF2YVNjcmlwdCBpbnRlcm9wIGlzIGRpc2FibGVkIGluIHRoaXMgdGVzdCBydW5uZXIuJykKICAgICAgICAgICAgcmV0dXJuIF9vcmlnKG5hbWUsIGdsb2JhbHMsIGxvY2FscywgZnJvbWxpc3QsIGxldmVsKQogICAgICAgIF9icm93c2VyX3Jlc3RyaWN0ZWRfaW1wb3J0Ll9lY2JfcmVzdHJpY3RlZCA9IFRydWUKICAgICAgICByZXR1cm4gX2Jyb3dzZXJfcmVzdHJpY3RlZF9pbXBvcnQKICAgIGJ1aWx0aW5zLl9faW1wb3J0X18gPSBfbWFrZV9yZXN0cmljdGVkX2ltcG9ydChidWlsdGlucy5fX2ltcG9ydF9fKQpzeXMubW9kdWxlc1snanMnXSA9IE5vbmUKc3lzLm1vZHVsZXNbJ3B5b2RpZGUnXSA9IE5vbmUKX3BheWxvYWQgPSBqc29uLmxvYWRzKGJhc2U2NC5iNjRkZWNvZGUoX19wYXlsb2FkX2I2NCkuZGVjb2RlKCd1dGYtOCcpKQpfY2FuZGlkYXRlX25zID0ge30KX3JlZmVyZW5jZV9ucyA9IHt9CnRyeToKICAgIGV4ZWMoY29tcGlsZShfcGF5bG9hZFsnY2FuZGlkYXRlJ10sICc8Y2FuZGlkYXRlPicsICdleGVjJyksIF9jYW5kaWRhdGVfbnMpCiAgICBleGVjKGNvbXBpbGUoX3BheWxvYWRbJ3JlZmVyZW5jZSddLCAnPHJlZmVyZW5jZT4nLCAnZXhlYycpLCBfcmVmZXJlbmNlX25zKQogICAgX2NhbmRpZGF0ZV9mbiA9IF9jYW5kaWRhdGVfbnMuZ2V0KF9wYXlsb2FkWydmdW5jdGlvbl9uYW1lJ10pCiAgICBfcmVmZXJlbmNlX2ZuID0gX3JlZmVyZW5jZV9ucy5nZXQoX3BheWxvYWRbJ2Z1bmN0aW9uX25hbWUnXSkKICAgIGlmIG5vdCBjYWxsYWJsZShfY2FuZGlkYXRlX2ZuKTogcmFpc2UgVmFsdWVFcnJvcignQ2FuZGlkYXRlIGRvZXMgbm90IGRlZmluZSB0aGUgc2VsZWN0ZWQgZnVuY3Rpb24uJykKICAgIGlmIG5vdCBjYWxsYWJsZShfcmVmZXJlbmNlX2ZuKTogcmFpc2UgVmFsdWVFcnJvcignUmVmZXJlbmNlIGRvZXMgbm90IGRlZmluZSB0aGUgc2VsZWN0ZWQgZnVuY3Rpb24uJykKZXhjZXB0IEJhc2VFeGNlcHRpb24gYXMgX2U6CiAgICBfcmVzdWx0ID0geydlcnJvcic6ICdzZXR1cCcsICdtZXNzYWdlJzogdHlwZShfZSkuX19uYW1lX18gKyAnOiAnICsgc3RyKF9lKVs6NDAwXX0KZWxzZToKICAgIGRlZiBfZXF1YWwoX2EsIF9iKToKICAgICAgICB0cnk6IHJldHVybiBib29sKF9hID09IF9iKQogICAgICAgIGV4Y2VwdCBCYXNlRXhjZXB0aW9uOiByZXR1cm4gRmFsc2UKICAgIGRlZiBfcmVwcihfeCk6CiAgICAgICAgdHJ5OiByZXR1cm4gcmVwcihfeClbOjgwMF0KICAgICAgICBleGNlcHQgQmFzZUV4Y2VwdGlvbjogcmV0dXJuICc8dW5wcmludGFibGUgcmVzdWx0PicKICAgIGRlZiBfZmFpbGVkKF94KToKICAgICAgICB0cnk6CiAgICAgICAgICAgIF9leHBlY3RlZCA9IF9yZWZlcmVuY2VfZm4oY29weS5kZWVwY29weShfeCkpCiAgICAgICAgZXhjZXB0IEJhc2VFeGNlcHRpb24gYXMgX2U6CiAgICAgICAgICAgIHJldHVybiB7J3JlZmVyZW5jZV9lcnJvcic6IHR5cGUoX2UpLl9fbmFtZV9fICsgJzogJyArIHN0cihfZSlbOjMwMF19CiAgICAgICAgdHJ5OgogICAgICAgICAgICBfYWN0dWFsID0gX2NhbmRpZGF0ZV9mbihjb3B5LmRlZXBjb3B5KF94KSkKICAgICAgICBleGNlcHQgQmFzZUV4Y2VwdGlvbiBhcyBfZToKICAgICAgICAgICAgcmV0dXJuIHsnZmFpbGVkJzogVHJ1ZSwgJ2V4cGVjdGVkJzogX3JlcHIoX2V4cGVjdGVkKSwgJ2FjdHVhbCc6ICdyYWlzZXMgJyArIHR5cGUoX2UpLl9fbmFtZV9fICsgJzogJyArIHN0cihfZSlbOjMwMF0sICdjcmFzaCc6IFRydWV9CiAgICAgICAgcmV0dXJuIHsnZmFpbGVkJzogbm90IF9lcXVhbChfZXhwZWN0ZWQsIF9hY3R1YWwpLCAnZXhwZWN0ZWQnOiBfcmVwcihfZXhwZWN0ZWQpLCAnYWN0dWFsJzogX3JlcHIoX2FjdHVhbCksICdjcmFzaCc6IEZhbHNlfQogICAgX2FsbCA9IFtdCiAgICBfc2Vlbl9taW5pbWEgPSB7fQogICAgX3JlZl9wcm9ibGVtID0gTm9uZQogICAgZm9yIF9jYXNlIGluIF9wYXlsb2FkWydjYXNlcyddOgogICAgICAgIF94ID0gX2Nhc2VbJ2lucHV0J10KICAgICAgICBfb3V0ID0gX2ZhaWxlZChfeCkKICAgICAgICBpZiAncmVmZXJlbmNlX2Vycm9yJyBpbiBfb3V0OgogICAgICAgICAgICBfcmVmX3Byb2JsZW0gPSB7J2lucHV0JzogX3JlcHIoX3gpLCAnbWVzc2FnZSc6IF9vdXRbJ3JlZmVyZW5jZV9lcnJvciddfQogICAgICAgICAgICBicmVhawogICAgICAgIGlmIF9vdXRbJ2ZhaWxlZCddOgogICAgICAgICAgICBfb3JpZ2luYWwgPSBfeAogICAgICAgICAgICBfY3VycmVudCA9IF94CiAgICAgICAgICAgIF9idWRnZXQgPSAyNAogICAgICAgICAgICBfa2luZCA9IF9wYXlsb2FkWydpbnB1dF90eXBlJ10KICAgICAgICAgICAgZGVmIF90cnlfc2hyaW5rKF9jYW5kaWRhdGUpOgogICAgICAgICAgICAgICAgZ2xvYmFsIF9idWRnZXQKICAgICAgICAgICAgICAgIGlmIF9idWRnZXQgPD0gMDogcmV0dXJuIEZhbHNlCiAgICAgICAgICAgICAgICBfYnVkZ2V0IC09IDEKICAgICAgICAgICAgICAgIF9jaGVjayA9IF9mYWlsZWQoX2NhbmRpZGF0ZSkKICAgICAgICAgICAgICAgIHJldHVybiBib29sKF9jaGVjay5nZXQoJ2ZhaWxlZCcpKQogICAgICAgICAgICBpZiBpc2luc3RhbmNlKF9jdXJyZW50LCBsaXN0KToKICAgICAgICAgICAgICAgIF9jaGFuZ2VkID0gVHJ1ZQogICAgICAgICAgICAgICAgd2hpbGUgX2NoYW5nZWQgYW5kIF9jdXJyZW50IGFuZCBfYnVkZ2V0ID4gMDoKICAgICAgICAgICAgICAgICAgICBfY2hhbmdlZCA9IEZhbHNlCiAgICAgICAgICAgICAgICAgICAgX3N0ZXAgPSBtYXgoMSwgbGVuKF9jdXJyZW50KS8vMikKICAgICAgICAgICAgICAgICAgICBmb3IgX3NpemUgaW4gc29ydGVkKHtfc3RlcCwgMX0sIHJldmVyc2U9VHJ1ZSk6CiAgICAgICAgICAgICAgICAgICAgICAgIGZvciBfc3RhcnQgaW4gcmFuZ2UoMCwgbGVuKF9jdXJyZW50KS1fc2l6ZSsxKToKICAgICAgICAgICAgICAgICAgICAgICAgICAgIF9jYW5kaWRhdGUgPSBfY3VycmVudFs6X3N0YXJ0XSArIF9jdXJyZW50W19zdGFydCtfc2l6ZTpdCiAgICAgICAgICAgICAgICAgICAgICAgICAgICBpZiBfdHJ5X3NocmluayhfY2FuZGlkYXRlKToKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBfY3VycmVudCA9IF9jYW5kaWRhdGUKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBfY2hhbmdlZCA9IFRydWUKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBicmVhawogICAgICAgICAgICAgICAgICAgICAgICBpZiBfY2hhbmdlZDogYnJlYWsKICAgICAgICAgICAgICAgIF9zaW1wbGUgPSAwIGlmIF9raW5kID09ICdsaXN0W2ludF0nIGVsc2UgKDAuMCBpZiBfa2luZCA9PSAnbGlzdFtmbG9hdF0nIGVsc2UgJycpCiAgICAgICAgICAgICAgICBmb3IgX2luZGV4IGluIHJhbmdlKGxlbihfY3VycmVudCkpOgogICAgICAgICAgICAgICAgICAgIGlmIF9idWRnZXQgPD0gMDogYnJlYWsKICAgICAgICAgICAgICAgICAgICBfY2FuZGlkYXRlID0gbGlzdChfY3VycmVudCkKICAgICAgICAgICAgICAgICAgICBfY2FuZGlkYXRlW19pbmRleF0gPSBfc2ltcGxlCiAgICAgICAgICAgICAgICAgICAgaWYgX3RyeV9zaHJpbmsoX2NhbmRpZGF0ZSk6IF9jdXJyZW50ID0gX2NhbmRpZGF0ZQogICAgICAgICAgICBlbGlmIGlzaW5zdGFuY2UoX2N1cnJlbnQsIHN0cik6CiAgICAgICAgICAgICAgICBfY2hhbmdlZCA9IFRydWUKICAgICAgICAgICAgICAgIHdoaWxlIF9jaGFuZ2VkIGFuZCBfY3VycmVudCBhbmQgX2J1ZGdldCA+IDA6CiAgICAgICAgICAgICAgICAgICAgX2NoYW5nZWQgPSBGYWxzZQogICAgICAgICAgICAgICAgICAgIF9zdGVwID0gbWF4KDEsIGxlbihfY3VycmVudCkvLzIpCiAgICAgICAgICAgICAgICAgICAgZm9yIF9zaXplIGluIHNvcnRlZCh7X3N0ZXAsIDF9LCByZXZlcnNlPVRydWUpOgogICAgICAgICAgICAgICAgICAgICAgICBmb3IgX3N0YXJ0IGluIHJhbmdlKDAsIGxlbihfY3VycmVudCktX3NpemUrMSk6CiAgICAgICAgICAgICAgICAgICAgICAgICAgICBfY2FuZGlkYXRlID0gX2N1cnJlbnRbOl9zdGFydF0gKyBfY3VycmVudFtfc3RhcnQrX3NpemU6XQogICAgICAgICAgICAgICAgICAgICAgICAgICAgaWYgX3RyeV9zaHJpbmsoX2NhbmRpZGF0ZSk6CiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgX2N1cnJlbnQgPSBfY2FuZGlkYXRlCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgX2NoYW5nZWQgPSBUcnVlCiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgYnJlYWsKICAgICAgICAgICAgICAgICAgICAgICAgaWYgX2NoYW5nZWQ6IGJyZWFrCiAgICAgICAgICAgIGVsaWYgaXNpbnN0YW5jZShfY3VycmVudCwgKGludCwgZmxvYXQpKSBhbmQgbm90IGlzaW5zdGFuY2UoX2N1cnJlbnQsIGJvb2wpOgogICAgICAgICAgICAgICAgX2NhbmRpZGF0ZXMgPSBbMCwgMSwgLTEsIF9jdXJyZW50Ly8yLCAxMDAsIC0xMDBdIGlmIGlzaW5zdGFuY2UoX2N1cnJlbnQsIGludCkgZWxzZSBbMC4wLCAxLjAsIC0xLjAsIF9jdXJyZW50LzIsIDEwMC4wLCAtMTAwLjBdCiAgICAgICAgICAgICAgICBmb3IgX2NhbmRpZGF0ZSBpbiBfY2FuZGlkYXRlczoKICAgICAgICAgICAgICAgICAgICBpZiBfYnVkZ2V0IDw9IDA6IGJyZWFrCiAgICAgICAgICAgICAgICAgICAgaWYgX2NhbmRpZGF0ZSAhPSBfY3VycmVudCBhbmQgX3RyeV9zaHJpbmsoX2NhbmRpZGF0ZSk6IF9jdXJyZW50ID0gX2NhbmRpZGF0ZQogICAgICAgICAgICBfbWluaW1pemVkID0gX2ZhaWxlZChfY3VycmVudCkKICAgICAgICAgICAgX2V4cGVjdGVkX3JlcHIgPSBfbWluaW1pemVkLmdldCgnZXhwZWN0ZWQnLCBfb3V0LmdldCgnZXhwZWN0ZWQnLCAnPycpKQogICAgICAgICAgICBfYWN0dWFsX3JlcHIgPSBfbWluaW1pemVkLmdldCgnYWN0dWFsJywgX291dC5nZXQoJ2FjdHVhbCcsICc/JykpCiAgICAgICAgICAgIF9maW5nZXJwcmludCA9IChfcmVwcihfY3VycmVudCksIF9leHBlY3RlZF9yZXByLCBfYWN0dWFsX3JlcHIpCiAgICAgICAgICAgIGlmIF9maW5nZXJwcmludCBpbiBfc2Vlbl9taW5pbWE6CiAgICAgICAgICAgICAgICBfYWxsW19zZWVuX21pbmltYVtfZmluZ2VycHJpbnRdXVsnYWxzb19zZWVuJ10gKz0gMQogICAgICAgICAgICBlbHNlOgogICAgICAgICAgICAgICAgX3NlZW5fbWluaW1hW19maW5nZXJwcmludF0gPSBsZW4oX2FsbCkKICAgICAgICAgICAgICAgIF9hbGwuYXBwZW5kKHsnY2F0ZWdvcnknOiBfY2FzZVsnY2F0ZWdvcnknXSwgJ2lucHV0JzogX3JlcHIoX29yaWdpbmFsKSwgJ21pbmltaXplZF9pbnB1dCc6IF9yZXByKF9jdXJyZW50KSwgJ2V4cGVjdGVkJzogX2V4cGVjdGVkX3JlcHIsICdhY3R1YWwnOiBfYWN0dWFsX3JlcHIsICdjcmFzaCc6IGJvb2woX21pbmltaXplZC5nZXQoJ2NyYXNoJywgX291dC5nZXQoJ2NyYXNoJykpKSwgJ3B5dGVzdF9pbnB1dCc6IHJlcHIoX2N1cnJlbnQpLCAncHl0ZXN0X2V4cGVjdGVkJzogX2V4cGVjdGVkX3JlcHIsICdhbHNvX3NlZW4nOiAwfSkKICAgIF9yZXN1bHQgPSB7J2Vycm9yJzogJ3JlZmVyZW5jZScgaWYgX3JlZl9wcm9ibGVtIGVsc2UgTm9uZSwgJ3JlZmVyZW5jZV9wcm9ibGVtJzogX3JlZl9wcm9ibGVtLCAnY2FzZXMnOiBsZW4oX3BheWxvYWRbJ2Nhc2VzJ10pLCAnZmFpbHVyZXMnOiBsZW4oX2FsbCksICdpdGVtcyc6IF9hbGxbOjhdfQpfcmVzdWx0X2pzb24gPSBqc29uLmR1bXBzKF9yZXN1bHQsIGVuc3VyZV9hc2NpaT1GYWxzZSkK';
+    const TIMEOUT_MS = 6000, LOAD_TIMEOUT_MS = 60000, MAX_MEMORY = 128 * 1024 * 1024;
+    let worker = null, loading = null, runTimer = null, loadTimer = null, lastReport = null, lastPytest = '';
+
+    const examples = {
+      rolling: {
+        name:'rolling_max', type:'list[int]',
+        candidate:'def rolling_max(numbers):\n    # Bug: starts with the second item, so the first running maximum is missing.\n    result = []\n    current = None\n    for value in numbers[1:]:\n        current = value if current is None else max(current, value)\n        result.append(current)\n    return result\n',
+        reference:'def rolling_max(numbers):\n    result = []\n    current = None\n    for value in numbers:\n        current = value if current is None else max(current, value)\n        result.append(current)\n    return result\n'
+      },
+      clamp: {
+        name:'clamp_score', type:'int',
+        candidate:'def clamp_score(value):\n    # Bug: the upper bound should be 100, not 99.\n    return max(0, min(value, 99))\n',
+        reference:'def clamp_score(value):\n    return max(0, min(value, 100))\n'
+      },
+      empty: {
+        name:'first_character', type:'str',
+        candidate:'def first_character(text):\n    # Bug: this raises IndexError for an empty string.\n    return text[0]\n',
+        reference:'def first_character(text):\n    return text[0] if text else ""\n'
+      }
+    };
+
+    function casesFor(type) {
+      if (type === 'int') return [
+        ['large negative',-1000000],['negative boundary',-101],['negative one',-1],['zero',0],['positive one',1],['positive boundary',100],['above boundary',101],['large positive',1000000]
+      ].map(([category,input])=>({category,input}));
+      if (type === 'float') return [
+        ['large negative',-1000000.5],['negative fraction',-0.5],['near zero',-1e-6],['zero',0],['small positive',1e-6],['fraction',0.5],['large positive',1000000.5]
+      ].map(([category,input])=>({category,input}));
+      if (type === 'str') return [
+        ['empty string',''],['single character','a'],['uppercase','A'],['whitespace',' '],['repeated characters','aa'],['two characters','ab'],['newline','a\na'],['precomposed Unicode','é'],['combining Unicode','e\u0301'],['emoji','🙂'],['long string','x'.repeat(128)]
+      ].map(([category,input])=>({category,input}));
+      const rows = type === 'list[int]' ? [
+        ['empty list',[]],['singleton zero',[0]],['singleton positive',[1]],['singleton negative',[-1]],['duplicate values',[1,1]],['ascending values',[1,2]],['descending values',[2,1]],['mixed signs',[-2,0,2]],['large magnitudes',[1000000,-1000000]],['repeated zero',[0,0,1]]
+      ] : type === 'list[float]' ? [
+        ['empty list',[]],['singleton zero',[0]],['singleton fraction',[0.5]],['negative fraction',[-1.5]],['duplicate values',[1,1]],['ascending values',[1,2]],['descending values',[2,1]],['mixed signs',[-2,0,2]],['near zero',[1e-6,-1e-6]]
+      ] : [
+        ['empty list',[]],['empty string item',['']],['singleton',['a']],['uppercase item',['A']],['duplicate values',['a','a']],['different values',['a','b']],['emoji',['🙂']],['empty and non-empty',['','a']],['Unicode normalization',['é','e\u0301']]
+      ];
+      return rows.map(([category,input])=>({category,input})).slice(0,32);
+    }
+    function setExample(id, autoRun) {
+      const item = examples[id]; if (!item) return;
+      nameEl.value = item.name; typeEl.value = item.type;
+      candidateEl.value = item.candidate; refEl.value = item.reference;
+      outputEl.innerHTML = '';
+      if (autoRun) runTests();
+      else status('Example loaded. Press Run tests when ready.', 'ok');
+    }
+    root.querySelectorAll('[data-example]').forEach(button => button.addEventListener('click', () => setExample(button.dataset.example, true)));
+    runButton.addEventListener('click', () => runTests());
+
+    function status(text, kind='') { statusEl.textContent = text; statusEl.dataset.kind = kind; }
+    function b64(text) { const bytes = new TextEncoder().encode(text); let binary=''; for (let i=0;i<bytes.length;i++) binary+=String.fromCharCode(bytes[i]); return btoa(binary); }
+    function escapeHtml(value) { return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+    function destroyWorker() { if (worker) { worker.terminate(); worker=null; } clearTimeout(runTimer); clearTimeout(loadTimer); loading=null; }
+
+    function createWorker() {
+      if (worker) return Promise.resolve(worker);
+      if (loading) return loading;
+      const source = `import { loadPyodide } from "${CDN}pyodide.mjs";
+        let pyodide, runnerCode;
+        const emit = self.postMessage.bind(self);
+        const send = (msg) => emit(msg);
+        self.onmessage = async (event) => {
+          const msg = event.data;
+          if (msg.type === 'init') {
+            try {
+              const raw = atob(msg.runner);
+              const bytes = Uint8Array.from(raw, c => c.charCodeAt(0));
+              runnerCode = new TextDecoder().decode(bytes);
+              pyodide = await loadPyodide({indexURL: msg.cdn, maxMemoryBytes: msg.maxMemory});
+              pyodide.setStdout({batched: () => {}}); pyodide.setStderr({batched: () => {}});
+              self.fetch = () => Promise.reject(new Error('Network access is disabled for test code.'));
+              for (const api of ['XMLHttpRequest','WebSocket','EventSource','Worker','SharedWorker','BroadcastChannel','indexedDB','caches']) {
+                try { Object.defineProperty(self, api, {value:undefined, configurable:false}); } catch (_) {}
+              }
+              self.importScripts = () => { throw new Error('Loading scripts is disabled for test code.'); };
+              send({type:'ready'});
+            } catch (error) { send({type:'fatal', message:String(error && error.message || error)}); }
+          } else if (msg.type === 'run' && pyodide) {
+            try {
+              pyodide.globals.set('__payload_b64', msg.payload);
+              await pyodide.runPythonAsync(runnerCode);
+              const resultProxy = pyodide.globals.get('_result_json');
+              const result = typeof resultProxy === 'string' ? resultProxy : resultProxy.toString();
+              if (resultProxy && typeof resultProxy.destroy === 'function') resultProxy.destroy();
+              send({type:'result', result});
+            } catch (error) { send({type:'fatal', message:String(error && error.message || error)}); }
+          }
+        };
+      `;
+      const blob = new Blob([source], {type:'text/javascript'});
+      worker = new Worker(URL.createObjectURL(blob), {type:'module'});
+      loading = new Promise((resolve, reject) => {
+        const instance = worker;
+        loadTimer = setTimeout(() => { destroyWorker(); reject(new Error('Pyodide took too long to load. Check your connection and try again.')); }, LOAD_TIMEOUT_MS);
+        instance.onmessage = (event) => {
+          if (event.data.type === 'ready') { clearTimeout(loadTimer); loading=null; resolve(instance); }
+          else if (event.data.type === 'fatal') { clearTimeout(loadTimer); destroyWorker(); reject(new Error(event.data.message)); }
+        };
+        instance.onerror = (event) => { clearTimeout(loadTimer); destroyWorker(); reject(new Error(event.message || 'The browser worker could not start.')); };
+        instance.postMessage({type:'init', cdn:CDN, maxMemory:MAX_MEMORY, runner:RUNNER_B64});
+      });
+      return loading;
+    }
+
+    function likelyCause(item) {
+      const mini = item.minimized_input;
+      if (mini === "''" || mini === '""' || mini === '[]') return item.crash ? 'Likely assumes the input is non-empty.' : 'Likely mishandles an empty input.';
+      if (mini === '0' || mini === '0.0') return 'Likely mishandles zero or a boundary condition.';
+      if (item.category.toLowerCase().includes('duplicate')) return 'Likely mishandles duplicate values.';
+      if (item.actual.startsWith('raises ')) return 'Likely an unhandled input case; inspect the exception and minimized input.';
+      if (item.category.toLowerCase().includes('boundary')) return 'Likely mishandles an exact boundary or upper/lower limit.';
+      if (item.expected.length !== item.actual.length && item.expected.startsWith('[') && item.actual.startsWith('[')) return 'Likely an off-by-one or missing-element issue.';
+      return 'The result differs on this minimized boundary input; compare the stated rule with the reference.';
+    }
+    function pytestText(items, name) {
+      const safeName = /^[A-Za-z_]\w*$/.test(name) ? name : 'your_function';
+      const rows = items.map(item => `    (${item.pytest_input}, ${item.pytest_expected}),`).join('\n');
+      return `# Save your implementation as solution.py, then save this as test_solution.py\nimport pytest\nfrom solution import ${safeName}\n\n@pytest.mark.parametrize(("value", "expected"), [\n${rows}\n])\ndef test_generated_edge_cases(value, expected):\n    assert ${safeName}(value) == expected\n`;
+    }
+    function render(report, name) {
+      lastReport = report; lastPytest = report.items && report.items.length ? pytestText(report.items, name) : '';
+      if (report.error === 'setup') { outputEl.innerHTML = `<div class="lab-result" data-state="fail"><h3>Could not start this test</h3><p>${escapeHtml(report.message)}</p></div>`; return; }
+      if (report.error === 'reference') { outputEl.innerHTML = `<div class="lab-result" data-state="fail"><h3>Reference error</h3><p>The trusted reference failed on ${escapeHtml(report.reference_problem.input)}: ${escapeHtml(report.reference_problem.message)}. Fix the reference before trusting comparisons.</p></div>`; return; }
+      const passed = report.cases - report.failures;
+      if (!report.failures) {
+        outputEl.innerHTML = `<div class="lab-result" data-state="pass"><h3>Passing samples doesn’t mean it’s correct. Here’s what we found.</h3><p><strong style="color:var(--lab-cyan)">No mismatch found:</strong> ${passed}/${report.cases} generated cases matched the reference.</p><p>This is evidence only for these generated cases, not proof of correctness.</p></div>`;
+        return;
+      }
+      const items = report.items.map((item, index) => `<div class="lab-failure"><strong style="color:var(--lab-red)">Failure ${index+1} · ${escapeHtml(item.category)}</strong><div class="lab-pair"><div><small>Minimized input</small><pre>${escapeHtml(item.minimized_input)}</pre></div><div><small>Original failing input</small><pre>${escapeHtml(item.input)}</pre></div></div><div class="lab-pair"><div><small>Expected (reference)</small><pre>${escapeHtml(item.expected)}</pre></div><div><small>Actual (your function)</small><pre>${escapeHtml(item.actual)}</pre></div></div><p><strong>Likely cause:</strong> ${escapeHtml(likelyCause(item))}</p></div>`).join('');
+      const more = report.failures > report.items.length ? `<p>${report.failures-report.items.length} additional failing cases omitted from this view; the report includes the displayed minimized examples only.</p>` : '';
+      outputEl.innerHTML = `<div class="lab-result" data-state="fail"><h3>Passing samples doesn’t mean it’s correct. Here’s what we found.</h3><p><strong style="color:var(--lab-red)">${report.failures} of ${report.cases} generated cases failed</strong> · showing up to ${report.items.length} minimized examples.</p>${items}${more}<div class="lab-actions"><button type="button" id="ecb-copy-tests">Copy failing cases as pytest tests</button><button type="button" id="ecb-download-report">Download result report (JSON)</button><span id="ecb-copy-status" class="lab-status" role="status"></span></div></div>`;
+      $('#ecb-copy-tests').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(lastPytest); $('#ecb-copy-status').textContent='pytest tests copied'; }
+        catch (_) { const field=document.createElement('textarea'); field.value=lastPytest; field.style.position='fixed'; field.style.opacity='0'; document.body.appendChild(field); field.select(); try { document.execCommand('copy'); $('#ecb-copy-status').textContent='pytest tests copied'; } catch(e) { $('#ecb-copy-status').textContent='Clipboard blocked; select and copy the shown fallback.'; field.style.opacity='1'; } }
+      });
+      $('#ecb-download-report').addEventListener('click', () => {
+        const reportFile = {tool:'Edge-Case Breaker · Browser Test Mode', generated_at:new Date().toISOString(), function_name:name, input_type:typeEl.value, cases:report.cases, failures:report.failures, examples:report.items, note:'Candidate and reference source code are intentionally excluded.'};
+        const blob=new Blob([JSON.stringify(reportFile,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const link=document.createElement('a'); link.href=url; link.download='edge-case-breaker-result.json'; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); $('#ecb-copy-status').textContent='JSON report downloaded (source code excluded).';
+      });
+    }
+    async function runTests() {
+      const name=nameEl.value.trim(); const candidate=candidateEl.value; const reference=refEl.value;
+      if (!/^[A-Za-z_]\w*$/.test(name)) { status('Enter a valid Python function name first.', 'error'); nameEl.focus(); return; }
+      if (!candidate.trim() || !reference.trim()) { status('Paste both your function and a trusted reference.', 'error'); return; }
+      if (candidate.length > 20000 || reference.length > 20000) { status('Each code field is limited to 20,000 characters.', 'error'); return; }
+      outputEl.innerHTML=''; runButton.disabled=true; root.querySelectorAll('[data-example]').forEach(button=>button.disabled=true);
+      status('Starting the isolated browser worker…');
+      let instance;
+      try {
+        instance=await createWorker();
+        status('Running generated cases in WebAssembly (6 second execution limit)…');
+        const payload={candidate,reference,function_name:name,input_type:typeEl.value,cases:casesFor(typeEl.value)};
+        const encoded=b64(JSON.stringify(payload));
+        const response = new Promise((resolve,reject)=>{
+          runTimer=setTimeout(()=>{destroyWorker();reject(new Error('Test timed out after 6 seconds. The worker was stopped; try a simpler or smaller function.'));},TIMEOUT_MS);
+          instance.onmessage=(event)=>{ if(event.data.type==='result'){clearTimeout(runTimer);resolve(JSON.parse(event.data.result));} else if(event.data.type==='fatal'){clearTimeout(runTimer);destroyWorker();reject(new Error(event.data.message));} };
+          instance.onerror=(event)=>{clearTimeout(runTimer);destroyWorker();reject(new Error(event.message||'Browser worker error.'));};
+          instance.postMessage({type:'run',payload:encoded});
+        });
+        const report=await response; render(report,name);
+        if (report.error) status('Test could not complete; inspect the message below.', 'error');
+        else status(`${report.cases-report.failures}/${report.cases} generated cases matched. Code stayed in this browser.`, report.failures?'error':'ok');
+      } catch(error) { outputEl.innerHTML=`<div class="lab-result" data-state="fail"><h3>Test could not complete</h3><p>${escapeHtml(error.message||error)}</p><p>Nothing was sent to the server. Retry or use the local limitations and examples.</p></div>`; status('Browser test did not complete.', 'error'); }
+      finally { runButton.disabled=false; root.querySelectorAll('[data-example]').forEach(button=>button.disabled=false); }
+    }
+  })();
+  </script>
+</section>
+
+</body>
+</html>

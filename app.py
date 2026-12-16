@@ -343,12 +343,12 @@ def filters_apply(records, query, type_values, model_values, category_values, pa
     )
 
 
+results_error: str | None = None
 try:
     report, prompts, all_records = load_precomputed_data()
 except FileNotFoundError as exc:
-    st.error(f"Results are not available yet: {exc}")
-    st.info('Run `./run.sh` from the project directory to create the precomputed results and prompts.')
-    st.stop()
+    results_error = str(exc)
+    report, prompts, all_records = {}, {}, []
 except (json.JSONDecodeError, KeyError, TypeError) as exc:
     st.error(f"The saved report could not be read: {type(exc).__name__}: {exc}")
     st.info('Check `data/results/results.json` and `data/results/prompts.json`, then rerun the evaluation if needed.')
@@ -365,28 +365,45 @@ edge_fail_solution_count = sum(int(bool(row.get('edge_fail'))) for row in all_re
 headline_rate = edge_fail_solution_count / base_pass_count if base_pass_count else 0.0
 
 st.markdown('<div class="eyebrow">EC//B · edge-case audit lab</div>', unsafe_allow_html=True)
-st.markdown(
-    f"""
-    <div class="hero">
-      <div class="hero-kicker">Main result · conditional on passing every base input</div>
-      <div class="hero-title">{headline_rate:.1%} of sample-passing solutions failed on generated cases</div>
-      <div class="hero-sub">{edge_fail_solution_count:,} of {base_pass_count:,} base-pass published solutions · {len(all_records):,} candidate samples evaluated · 40 selected tasks</div>
-    </div>
-    """,
-    unsafe_allow_html=True,
-)
-
-note_col, metric_a, metric_b, metric_c = st.columns([2.2, 1, 1, 1])
-with note_col:
+if results_error:
     st.markdown(
-        f"<div class='warning-card'><span class='warn-text'>Trust check</span><br>"
-        f"{hand_check.get('checked', 0)} failures hand-checked · "
-        f"{hand_check.get('checker_errors', 0)} checker errors. Results apply only to these selected problems and disclosed artifact settings.</div>",
+        """
+        <div class="hero">
+          <div class="hero-kicker">Browser test mode ready · benchmark results pending</div>
+          <div class="hero-title">Edge-Case Breaker · Code Lab</div>
+          <div class="hero-sub">The client-side Python runner works now with the bundled Pyodide runtime. Precomputed EvalPlus benchmark results have not been generated yet.</div>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
-metric_a.metric('Problems', len(prompts))
-metric_b.metric('Published samples', len(all_records))
-metric_c.metric('Edge-failing solutions', edge_fail_solution_count)
+    st.markdown(
+        f"<div class='warning-card'><span class='warn-text'>Benchmark results unavailable</span><br>"
+        f"{html.escape(results_error)} — run <code>python scripts/fetch_artifacts.py</code> and <code>./run.sh</code> to populate <code>data/results/</code>.</div>",
+        unsafe_allow_html=True,
+    )
+else:
+    st.markdown(
+        f"""
+        <div class="hero">
+          <div class="hero-kicker">Main result · conditional on passing every base input</div>
+          <div class="hero-title">{headline_rate:.1%} of sample-passing solutions failed on generated cases</div>
+          <div class="hero-sub">{edge_fail_solution_count:,} of {base_pass_count:,} base-pass published solutions · {len(all_records):,} candidate samples evaluated · 40 selected tasks</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    note_col, metric_a, metric_b, metric_c = st.columns([2.2, 1, 1, 1])
+    with note_col:
+        st.markdown(
+            f"<div class='warning-card'><span class='warn-text'>Trust check</span><br>"
+            f"{hand_check.get('checked', 0)} failures hand-checked · "
+            f"{hand_check.get('checker_errors', 0)} checker errors. Results apply only to these selected problems and disclosed artifact settings.</div>",
+            unsafe_allow_html=True,
+        )
+    metric_a.metric('Problems', len(prompts))
+    metric_b.metric('Published samples', len(all_records))
+    metric_c.metric('Edge-failing solutions', edge_fail_solution_count)
 
 st.markdown(
     '<div class="small-muted">The app reads precomputed result files only. It displays published source code as text; no candidate code runs in this interface.</div>',
@@ -409,258 +426,265 @@ with test_tab:
     st.caption('The editor runs inside this page; nothing is submitted to the Streamlit app. Explore and About continue to use the saved benchmark data.')
 
 with explore_tab:
-    st.subheader('Search and filter')
-    st.caption('Filters combine. Difficulty is marked “not rated” because the upstream benchmark does not publish difficulty labels.')
-    query = st.text_input('Search problems', placeholder='Try “rolling maximum”, “parentheses”, or a function name')
-
-    all_types = sorted({row['problem_type'] for row in all_records})
-    filter_1, filter_2, filter_3 = st.columns(3)
-    with filter_1:
-        chosen_types = st.multiselect('Problem type', all_types, placeholder='All types')
-    with filter_2:
-        chosen_models = st.multiselect(
-            'Model / artifact', list(model_labels), default=list(model_labels),
-            format_func=lambda value: model_labels.get(value, value),
-        )
-    with filter_3:
-        chosen_categories = st.multiselect('Edge-case category', all_categories, placeholder='All categories')
-
-    filter_4, filter_5, filter_6 = st.columns([1.2, 1, 1.4])
-    with filter_4:
-        pass_fail = st.selectbox(
-            'Pass / fail',
-            ['All', 'Passed samples', 'Failed samples', 'Failed generated cases', 'No generated failures'],
-        )
-    with filter_5:
-        difficulty = st.selectbox('Difficulty', ['All', DIFFICULTY_LABEL])
-    with filter_6:
-        sort_order = st.selectbox('Problem sort', ['Highest failure rate first', 'Lowest failure rate first'])
-
-    visible_records = filters_apply(
-        all_records, query, chosen_types, chosen_models, chosen_categories, pass_fail, difficulty
-    )
-    # Rates are calculated over base-pass solutions with the search/type/model
-    # filters, independent of the pass/fail view selection and category spotlight.
-    rate_records = filters_apply(
-        all_records, query, chosen_types, chosen_models, [], 'All', difficulty
-    )
-    rollups = problem_rollup(rate_records)
-    reverse_sort = sort_order == 'Lowest failure rate first'
-    rollups.sort(key=lambda item: (item['failure_rate'], item['name']), reverse=reverse_sort)
-
-    count_a, count_b, _ = st.columns([1, 1, 2])
-    count_a.metric('Matching candidate records', len(visible_records))
-    count_b.metric('Base-pass in this view', sum(bool(r.get('sample_pass')) for r in visible_records))
-
-    st.markdown('### Problem failure rates')
-    if rollups:
-        rollup_frame = pd.DataFrame([
-            {
-                'Problem': f"{r['task_id']} · {r['name']}",
-                'Type': r['problem_type'],
-                'Solutions tested': r['tested'],
-                'Passed samples': r['sample_pass'],
-                'Edge failures': r['edge_fail'],
-                'Failure rate among sample-pass solutions': r['failure_rate'],
-            }
-            for r in rollups
-        ])
-        st.dataframe(
-            rollup_frame,
-            hide_index=True,
-            width='stretch',
-            column_config={
-                'Failure rate among sample-pass solutions': st.column_config.ProgressColumn(
-                    'Failure rate among sample-pass solutions', format='%.1%%', min_value=0, max_value=1
-                )
-            },
+    if results_error:
+        st.info(
+            "Precomputed benchmark results are not available yet. "
+            "Download the four EvalPlus v0.1.0 completion archives into `data/raw/` "
+            "(`python scripts/fetch_artifacts.py`) and run `./run.sh` to generate `data/results/`."
         )
     else:
-        st.info('No problems match the current search and type/model filters.')
+        st.subheader('Search and filter')
+        st.caption('Filters combine. Difficulty is marked “not rated” because the upstream benchmark does not publish difficulty labels.')
+        query = st.text_input('Search problems', placeholder='Try “rolling maximum”, “parentheses”, or a function name')
 
-    st.markdown('### Failure-rate charts')
-    st.caption('Rates are conditional on passing base inputs. Bars pool the selected cohorts; whiskers show the lowest–highest cohort rate. Hover for eligible counts and cohort count. These charts honor search, problem-type, and model filters; pass/fail and category selections spotlight the detail list below.')
+        all_types = sorted({row['problem_type'] for row in all_records})
+        filter_1, filter_2, filter_3 = st.columns(3)
+        with filter_1:
+            chosen_types = st.multiselect('Problem type', all_types, placeholder='All types')
+        with filter_2:
+            chosen_models = st.multiselect(
+                'Model / artifact', list(model_labels), default=list(model_labels),
+                format_func=lambda value: model_labels.get(value, value),
+            )
+        with filter_3:
+            chosen_categories = st.multiselect('Edge-case category', all_categories, placeholder='All categories')
 
-    chart_base = rate_records
-    failure_ids = defaultdict(set)
-    for failure in failures:
-        failure_ids[failure['evaluation_id']].add(failure['category'])
+        filter_4, filter_5, filter_6 = st.columns([1.2, 1, 1.4])
+        with filter_4:
+            pass_fail = st.selectbox(
+                'Pass / fail',
+                ['All', 'Passed samples', 'Failed samples', 'Failed generated cases', 'No generated failures'],
+            )
+        with filter_5:
+            difficulty = st.selectbox('Difficulty', ['All', DIFFICULTY_LABEL])
+        with filter_6:
+            sort_order = st.selectbox('Problem sort', ['Highest failure rate first', 'Lowest failure rate first'])
 
-    category_rows = category_cohort_rows(chart_base, failures, report)
-    category_labels = {category: category.replace('_', ' ') for category in all_categories}
-    category_summary = summarize_cohorts(category_rows, category_labels, 'category')
-    if category_summary:
-        st.markdown('#### By edge-case category')
-        category_chart = bar_with_variation(category_summary, 'category', 'Edge-case category', height=390)
-        if category_chart is not None:
-            st.altair_chart(category_chart, width='stretch')
-            st.dataframe(pd.DataFrame([
-                {'Category': r['category'], 'Failures / eligible': f"{r['failures']}/{r['eligible']}",
-                 'Pooled rate': r['rate'], 'Cohorts represented': r['runs'],
-                 'Cohort range': f"{r['low']:.1%}–{r['high']:.1%}"}
-                for r in category_summary
-            ]), hide_index=True, width='stretch')
+        visible_records = filters_apply(
+            all_records, query, chosen_types, chosen_models, chosen_categories, pass_fail, difficulty
+        )
+        # Rates are calculated over base-pass solutions with the search/type/model
+        # filters, independent of the pass/fail view selection and category spotlight.
+        rate_records = filters_apply(
+            all_records, query, chosen_types, chosen_models, [], 'All', difficulty
+        )
+        rollups = problem_rollup(rate_records)
+        reverse_sort = sort_order == 'Lowest failure rate first'
+        rollups.sort(key=lambda item: (item['failure_rate'], item['name']), reverse=reverse_sort)
 
-    problem_cohorts = cohort_problem_rates(chart_base)
-    problem_labels = {r['task_id']: f"{r['name']} · {r['task_id']}" for r in rollups}
-    problem_summary = summarize_cohorts(problem_cohorts, problem_labels, 'problem')
-    if problem_summary:
-        st.markdown('#### By problem')
-        # Keep all selected tasks; the chart scrolls vertically for mobile-sized screens.
-        problem_chart = bar_with_variation(problem_summary, 'problem', 'Problem', horizontal=True,
-                                           height=max(430, min(1050, 24 * len(problem_summary))))
-        if problem_chart is not None:
-            st.altair_chart(problem_chart, width='stretch')
-            with st.expander('Problem chart counts and run ranges'):
+        count_a, count_b, _ = st.columns([1, 1, 2])
+        count_a.metric('Matching candidate records', len(visible_records))
+        count_b.metric('Base-pass in this view', sum(bool(r.get('sample_pass')) for r in visible_records))
+
+        st.markdown('### Problem failure rates')
+        if rollups:
+            rollup_frame = pd.DataFrame([
+                {
+                    'Problem': f"{r['task_id']} · {r['name']}",
+                    'Type': r['problem_type'],
+                    'Solutions tested': r['tested'],
+                    'Passed samples': r['sample_pass'],
+                    'Edge failures': r['edge_fail'],
+                    'Failure rate among sample-pass solutions': r['failure_rate'],
+                }
+                for r in rollups
+            ])
+            st.dataframe(
+                rollup_frame,
+                hide_index=True,
+                width='stretch',
+                column_config={
+                    'Failure rate among sample-pass solutions': st.column_config.ProgressColumn(
+                        'Failure rate among sample-pass solutions', format='%.1%%', min_value=0, max_value=1
+                    )
+                },
+            )
+        else:
+            st.info('No problems match the current search and type/model filters.')
+
+        st.markdown('### Failure-rate charts')
+        st.caption('Rates are conditional on passing base inputs. Bars pool the selected cohorts; whiskers show the lowest–highest cohort rate. Hover for eligible counts and cohort count. These charts honor search, problem-type, and model filters; pass/fail and category selections spotlight the detail list below.')
+
+        chart_base = rate_records
+        failure_ids = defaultdict(set)
+        for failure in failures:
+            failure_ids[failure['evaluation_id']].add(failure['category'])
+
+        category_rows = category_cohort_rows(chart_base, failures, report)
+        category_labels = {category: category.replace('_', ' ') for category in all_categories}
+        category_summary = summarize_cohorts(category_rows, category_labels, 'category')
+        if category_summary:
+            st.markdown('#### By edge-case category')
+            category_chart = bar_with_variation(category_summary, 'category', 'Edge-case category', height=390)
+            if category_chart is not None:
+                st.altair_chart(category_chart, width='stretch')
                 st.dataframe(pd.DataFrame([
-                    {'Problem': r['problem'], 'Model key': r['model_key'], 'Failures / eligible': f"{r['failures']}/{r['eligible']}",
+                    {'Category': r['category'], 'Failures / eligible': f"{r['failures']}/{r['eligible']}",
                      'Pooled rate': r['rate'], 'Cohorts represented': r['runs'],
                      'Cohort range': f"{r['low']:.1%}–{r['high']:.1%}"}
-                    for r in problem_summary
+                    for r in category_summary
                 ]), hide_index=True, width='stretch')
 
-    model_rows = model_cohort_rows(chart_base)
-    model_names = {key: model_labels.get(key, key) for key in model_labels}
-    model_summary = summarize_cohorts(model_rows, model_names, 'model')
-    if model_summary:
-        st.markdown('#### By model / artifact')
-        model_chart = bar_with_variation(model_summary, 'model', 'Model / artifact', height=300)
-        if model_chart is not None:
-            st.altair_chart(model_chart, width='stretch')
-            st.dataframe(pd.DataFrame([
-                {'Model / artifact': r['model'], 'Failures / eligible': f"{r['failures']}/{r['eligible']}",
-                 'Pooled rate': r['rate'], 'Cohorts represented': r['runs'],
-                 'Cohort range': f"{r['low']:.1%}–{r['high']:.1%}"}
-                for r in model_summary
-            ]), hide_index=True, width='stretch')
+        problem_cohorts = cohort_problem_rates(chart_base)
+        problem_labels = {r['task_id']: f"{r['name']} · {r['task_id']}" for r in rollups}
+        problem_summary = summarize_cohorts(problem_cohorts, problem_labels, 'problem')
+        if problem_summary:
+            st.markdown('#### By problem')
+            # Keep all selected tasks; the chart scrolls vertically for mobile-sized screens.
+            problem_chart = bar_with_variation(problem_summary, 'problem', 'Problem', horizontal=True,
+                                               height=max(430, min(1050, 24 * len(problem_summary))))
+            if problem_chart is not None:
+                st.altair_chart(problem_chart, width='stretch')
+                with st.expander('Problem chart counts and run ranges'):
+                    st.dataframe(pd.DataFrame([
+                        {'Problem': r['problem'], 'Model key': r['model_key'], 'Failures / eligible': f"{r['failures']}/{r['eligible']}",
+                         'Pooled rate': r['rate'], 'Cohorts represented': r['runs'],
+                         'Cohort range': f"{r['low']:.1%}–{r['high']:.1%}"}
+                        for r in problem_summary
+                    ]), hide_index=True, width='stretch')
 
-    st.markdown('### Candidate results')
-    if not visible_records:
-        st.info('Nothing matches these filters. Try clearing a category or broadening the search.')
-    else:
-        candidate_frame = pd.DataFrame([
-            {
-                'Problem': f"{r['problem']} · {r['task_id']}",
-                'Type': r['problem_type'],
-                'Model': r['model'],
-                'Cohort': r['cohort'],
-                'Sample tests': 'PASS' if r.get('sample_pass') else 'FAIL',
-                'Generated cases': 'FAIL' if r.get('edge_fail') else ('PASS' if r.get('sample_pass') else '—'),
-                'Failure categories': ', '.join(r['failure_categories']) or '—',
-                'Published sample ID': r['published_sample_id'],
-            }
-            for r in visible_records
-        ])
-        st.dataframe(candidate_frame, hide_index=True, width='stretch', height=350)
+        model_rows = model_cohort_rows(chart_base)
+        model_names = {key: model_labels.get(key, key) for key in model_labels}
+        model_summary = summarize_cohorts(model_rows, model_names, 'model')
+        if model_summary:
+            st.markdown('#### By model / artifact')
+            model_chart = bar_with_variation(model_summary, 'model', 'Model / artifact', height=300)
+            if model_chart is not None:
+                st.altair_chart(model_chart, width='stretch')
+                st.dataframe(pd.DataFrame([
+                    {'Model / artifact': r['model'], 'Failures / eligible': f"{r['failures']}/{r['eligible']}",
+                     'Pooled rate': r['rate'], 'Cohorts represented': r['runs'],
+                     'Cohort range': f"{r['low']:.1%}–{r['high']:.1%}"}
+                    for r in model_summary
+                ]), hide_index=True, width='stretch')
 
-    visible_ids = {r['evaluation_id'] for r in visible_records}
-    visible_failures = [
-        failure for failure in failures
-        if failure['evaluation_id'] in visible_ids
-        and (not chosen_categories or failure['category'] in chosen_categories)
-    ]
+        st.markdown('### Candidate results')
+        if not visible_records:
+            st.info('Nothing matches these filters. Try clearing a category or broadening the search.')
+        else:
+            candidate_frame = pd.DataFrame([
+                {
+                    'Problem': f"{r['problem']} · {r['task_id']}",
+                    'Type': r['problem_type'],
+                    'Model': r['model'],
+                    'Cohort': r['cohort'],
+                    'Sample tests': 'PASS' if r.get('sample_pass') else 'FAIL',
+                    'Generated cases': 'FAIL' if r.get('edge_fail') else ('PASS' if r.get('sample_pass') else '—'),
+                    'Failure categories': ', '.join(r['failure_categories']) or '—',
+                    'Published sample ID': r['published_sample_id'],
+                }
+                for r in visible_records
+            ])
+            st.dataframe(candidate_frame, hide_index=True, width='stretch', height=350)
 
-    st.markdown('### Failure detail')
-    if not visible_failures:
-        st.info('No failure examples match the current filters. Choose “All” or “Failed generated cases” to inspect an example.')
-    else:
-        failed_problems = sorted({f['task_id'] for f in visible_failures})
-        problem_lookup = {f['task_id']: f['problem'] for f in visible_failures}
-        selected_problem = st.selectbox(
-            'Problem with a matching failure', failed_problems,
-            format_func=lambda key: f"{problem_lookup[key]} · {key}",
-        )
-        cases_for_problem = [f for f in visible_failures if f['task_id'] == selected_problem]
-        case_labels = [
-            f"{f['model']} · {f['cohort']} · sample {f['published_sample_id']} · {f['category']} · {f['failure_kind']}"
-            for f in cases_for_problem
+        visible_ids = {r['evaluation_id'] for r in visible_records}
+        visible_failures = [
+            failure for failure in failures
+            if failure['evaluation_id'] in visible_ids
+            and (not chosen_categories or failure['category'] in chosen_categories)
         ]
-        selected_case_index = st.selectbox('Failure example', range(len(cases_for_problem)),
-                                           format_func=lambda index: case_labels[index])
-        item = cases_for_problem[selected_case_index]
 
-        st.markdown(f"#### {html.escape(item['problem'])} <span class='small-muted'>· {item['task_id']}</span>", unsafe_allow_html=True)
-        st.caption(f"{item['model']} · {item['model_version']} · {item['artifact']} · temperature {item['temperature']} · top-p {item.get('top_p')}")
-        st.markdown(
-            f"<div class='soft-card'><span class='fail-text'>FAIL</span> &nbsp;"
-            f"Edge category: <b>{html.escape(item['category'].replace('_', ' '))}</b> &nbsp;"
-            f"Type: <b>{html.escape(item['failure_kind'])}</b> &nbsp;"
-            f"Shrink attempts: {item['shrink_attempts']}</div>", unsafe_allow_html=True
-        )
-        col_input, col_out = st.columns([1, 1])
-        with col_input:
-            st.markdown('**Smallest failing input found**')
-            st.code(json.dumps(item['minimized_input'], ensure_ascii=False, indent=2), language='json')
-            copy_input_control(item['minimized_input'], f"{selected_case_index}-{item['published_sample_id']}")
-            with st.expander('Original category-triggering input'):
-                st.code(json.dumps(item['original_input'], ensure_ascii=False, indent=2), language='json')
-        with col_out:
-            expected_col, actual_col = st.columns(2)
-            with expected_col:
-                st.markdown('<span class="pass-text">Expected</span>', unsafe_allow_html=True)
-                st.code(json.dumps(item['expected_output'], ensure_ascii=False, indent=2), language='json')
-            with actual_col:
-                st.markdown('<span class="fail-text">Actual</span>', unsafe_allow_html=True)
-                st.code(json.dumps(item['actual_output'], ensure_ascii=False, indent=2), language='json')
+        st.markdown('### Failure detail')
+        if not visible_failures:
+            st.info('No failure examples match the current filters. Choose “All” or “Failed generated cases” to inspect an example.')
+        else:
+            failed_problems = sorted({f['task_id'] for f in visible_failures})
+            problem_lookup = {f['task_id']: f['problem'] for f in visible_failures}
+            selected_problem = st.selectbox(
+                'Problem with a matching failure', failed_problems,
+                format_func=lambda key: f"{problem_lookup[key]} · {key}",
+            )
+            cases_for_problem = [f for f in visible_failures if f['task_id'] == selected_problem]
+            case_labels = [
+                f"{f['model']} · {f['cohort']} · sample {f['published_sample_id']} · {f['category']} · {f['failure_kind']}"
+                for f in cases_for_problem
+            ]
+            selected_case_index = st.selectbox('Failure example', range(len(cases_for_problem)),
+                                               format_func=lambda index: case_labels[index])
+            item = cases_for_problem[selected_case_index]
 
-        st.markdown('**Published solution (display only; never executed here)**')
-        st.code(item['solution'], language='python', line_numbers=True)
-        with st.expander('Compare two solutions side by side'):
-            unique_cases = {}
-            for failure in cases_for_problem:
-                unique_cases.setdefault(failure['evaluation_id'], failure)
-            compare_options = list(unique_cases.values())
-            if len(compare_options) < 2:
-                st.info('This problem has fewer than two distinct failure solutions under the current filters.')
-            else:
-                compare_labels = [
-                    f"{f['model']} · {f['cohort']} · sample {f['published_sample_id']}"
-                    for f in compare_options
-                ]
-                compare_left, compare_right = st.columns(2)
-                with compare_left:
-                    left_index = st.selectbox('Solution A', range(len(compare_options)),
-                                              format_func=lambda i: compare_labels[i], key='compare-left')
-                with compare_right:
-                    right_index = st.selectbox('Solution B', range(len(compare_options)), index=1,
-                                               format_func=lambda i: compare_labels[i], key='compare-right')
-                if left_index == right_index:
-                    st.warning('Choose two different published solutions to compare.')
+            st.markdown(f"#### {html.escape(item['problem'])} <span class='small-muted'>· {item['task_id']}</span>", unsafe_allow_html=True)
+            st.caption(f"{item['model']} · {item['model_version']} · {item['artifact']} · temperature {item['temperature']} · top-p {item.get('top_p')}")
+            st.markdown(
+                f"<div class='soft-card'><span class='fail-text'>FAIL</span> &nbsp;"
+                f"Edge category: <b>{html.escape(item['category'].replace('_', ' '))}</b> &nbsp;"
+                f"Type: <b>{html.escape(item['failure_kind'])}</b> &nbsp;"
+                f"Shrink attempts: {item['shrink_attempts']}</div>", unsafe_allow_html=True
+            )
+            col_input, col_out = st.columns([1, 1])
+            with col_input:
+                st.markdown('**Smallest failing input found**')
+                st.code(json.dumps(item['minimized_input'], ensure_ascii=False, indent=2), language='json')
+                copy_input_control(item['minimized_input'], f"{selected_case_index}-{item['published_sample_id']}")
+                with st.expander('Original category-triggering input'):
+                    st.code(json.dumps(item['original_input'], ensure_ascii=False, indent=2), language='json')
+            with col_out:
+                expected_col, actual_col = st.columns(2)
+                with expected_col:
+                    st.markdown('<span class="pass-text">Expected</span>', unsafe_allow_html=True)
+                    st.code(json.dumps(item['expected_output'], ensure_ascii=False, indent=2), language='json')
+                with actual_col:
+                    st.markdown('<span class="fail-text">Actual</span>', unsafe_allow_html=True)
+                    st.code(json.dumps(item['actual_output'], ensure_ascii=False, indent=2), language='json')
+
+            st.markdown('**Published solution (display only; never executed here)**')
+            st.code(item['solution'], language='python', line_numbers=True)
+            with st.expander('Compare two solutions side by side'):
+                unique_cases = {}
+                for failure in cases_for_problem:
+                    unique_cases.setdefault(failure['evaluation_id'], failure)
+                compare_options = list(unique_cases.values())
+                if len(compare_options) < 2:
+                    st.info('This problem has fewer than two distinct failure solutions under the current filters.')
                 else:
-                    code_left, code_right = st.columns(2)
-                    with code_left:
-                        st.caption(compare_labels[left_index])
-                        st.code(compare_options[left_index]['solution'], language='python')
-                    with code_right:
-                        st.caption(compare_labels[right_index])
-                        st.code(compare_options[right_index]['solution'], language='python')
+                    compare_labels = [
+                        f"{f['model']} · {f['cohort']} · sample {f['published_sample_id']}"
+                        for f in compare_options
+                    ]
+                    compare_left, compare_right = st.columns(2)
+                    with compare_left:
+                        left_index = st.selectbox('Solution A', range(len(compare_options)),
+                                                  format_func=lambda i: compare_labels[i], key='compare-left')
+                    with compare_right:
+                        right_index = st.selectbox('Solution B', range(len(compare_options)), index=1,
+                                                   format_func=lambda i: compare_labels[i], key='compare-right')
+                    if left_index == right_index:
+                        st.warning('Choose two different published solutions to compare.')
+                    else:
+                        code_left, code_right = st.columns(2)
+                        with code_left:
+                            st.caption(compare_labels[left_index])
+                            st.code(compare_options[left_index]['solution'], language='python')
+                        with code_right:
+                            st.caption(compare_labels[right_index])
+                            st.code(compare_options[right_index]['solution'], language='python')
 
-    st.markdown('### Export')
-    eval_columns = [
-        'evaluation_id', 'task_id', 'problem', 'problem_type', 'difficulty', 'model_key', 'model',
-        'model_version', 'artifact', 'artifact_url', 'temperature', 'top_p', 'published_sample_id',
-        'cohort', 'sample_pass', 'base_failure_kind', 'generated_failures', 'edge_fail', 'failure_categories',
-    ]
-    failure_columns = [
-        'evaluation_id', 'task_id', 'problem', 'model', 'model_version', 'cohort', 'published_sample_id',
-        'category', 'initial_failure_kind', 'failure_kind', 'original_input', 'minimized_input',
-        'expected_output', 'actual_output', 'shrink_attempts',
-    ]
-    download_a, download_b, download_c = st.columns(3)
-    with download_a:
-        st.download_button('Download candidate CSV', safe_csv(visible_records, eval_columns),
-                           'edge-breaker-candidates.csv', 'text/csv', width='stretch')
-    filtered_failure_rows = [f for f in visible_failures]
-    with download_b:
-        st.download_button('Download failure CSV', safe_csv(filtered_failure_rows, failure_columns),
-                           'edge-breaker-failures.csv', 'text/csv', width='stretch')
-    with download_c:
-        try:
-            pdf_bytes = make_one_page_pdf(report)
-            st.download_button('Download one-page PDF', pdf_bytes, 'edge-breaker-summary.pdf',
-                               'application/pdf', width='stretch')
-        except RuntimeError as exc:
-            st.warning(str(exc))
+        st.markdown('### Export')
+        eval_columns = [
+            'evaluation_id', 'task_id', 'problem', 'problem_type', 'difficulty', 'model_key', 'model',
+            'model_version', 'artifact', 'artifact_url', 'temperature', 'top_p', 'published_sample_id',
+            'cohort', 'sample_pass', 'base_failure_kind', 'generated_failures', 'edge_fail', 'failure_categories',
+        ]
+        failure_columns = [
+            'evaluation_id', 'task_id', 'problem', 'model', 'model_version', 'cohort', 'published_sample_id',
+            'category', 'initial_failure_kind', 'failure_kind', 'original_input', 'minimized_input',
+            'expected_output', 'actual_output', 'shrink_attempts',
+        ]
+        download_a, download_b, download_c = st.columns(3)
+        with download_a:
+            st.download_button('Download candidate CSV', safe_csv(visible_records, eval_columns),
+                               'edge-breaker-candidates.csv', 'text/csv', width='stretch')
+        filtered_failure_rows = [f for f in visible_failures]
+        with download_b:
+            st.download_button('Download failure CSV', safe_csv(filtered_failure_rows, failure_columns),
+                               'edge-breaker-failures.csv', 'text/csv', width='stretch')
+        with download_c:
+            try:
+                pdf_bytes = make_one_page_pdf(report)
+                st.download_button('Download one-page PDF', pdf_bytes, 'edge-breaker-summary.pdf',
+                                   'application/pdf', width='stretch')
+            except RuntimeError as exc:
+                st.warning(str(exc))
 
 with about_tab:
     st.subheader('About this audit')
