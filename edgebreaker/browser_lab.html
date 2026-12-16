@@ -72,7 +72,30 @@
     const $ = (selector) => root.querySelector(selector);
     const nameEl = $('#ecb-fn'), typeEl = $('#ecb-type'), candidateEl = $('#ecb-candidate'), refEl = $('#ecb-reference');
     const runButton = $('#ecb-run'), statusEl = $('#ecb-status'), outputEl = $('#ecb-output');
-    const CDN = new URL('./pyodide/', window.location.href).href;
+    const CDN = (() => {
+      try {
+        const href = window.location.href;
+        if (href && !href.startsWith('about:') && !href.startsWith('data:') && !href.startsWith('blob:')) {
+          return new URL('./pyodide/', href).href;
+        }
+        const parentHref = window.parent && window.parent.location && window.parent.location.href;
+        if (parentHref) {
+          const base = new URL(parentHref);
+          const proxyMarker = '/~/+/';
+          const markerIdx = base.pathname.indexOf(proxyMarker);
+          let dir;
+          if (markerIdx >= 0) {
+            dir = base.pathname.slice(0, markerIdx + proxyMarker.length);
+          } else if (base.pathname === '/~/+') {
+            dir = '/~/+/';
+          } else {
+            dir = base.pathname.endsWith('/') ? base.pathname : base.pathname.replace(/[^/]*$/, '');
+          }
+          return `${base.origin}${dir}app/static/pyodide/`;
+        }
+      } catch (_) {}
+      return '/app/static/pyodide/';
+    })();
     const RUNNER_B64 = '__PY_RUNNER_B64__';
     const TIMEOUT_MS = 6000, LOAD_TIMEOUT_MS = 60000, MAX_MEMORY = 128 * 1024 * 1024;
     let worker = null, loading = null, runTimer = null, loadTimer = null, lastReport = null, lastPytest = '';

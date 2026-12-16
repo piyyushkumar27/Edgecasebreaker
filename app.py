@@ -422,7 +422,7 @@ with test_tab:
         The first run loads the bundled Pyodide WebAssembly runtime from this app. Generated cases are tested in a disposable browser worker with execution and memory limits. No candidate or reference code is executed on, or transmitted to, this app's server.
         """
     )
-    st.iframe('/app/static/browser_lab.html', height=1450, alt='Client-side Python test tool')
+    st.iframe(ROOT / 'static' / 'browser_lab.html', height=1450, alt='Client-side Python test tool')
     st.caption('The editor runs inside this page; nothing is submitted to the Streamlit app. Explore and About continue to use the saved benchmark data.')
 
 with explore_tab:
