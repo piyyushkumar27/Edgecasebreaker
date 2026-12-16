@@ -1,0 +1,498 @@
+{
+  "requested_hand_checks": 20,
+  "checked": 20,
+  "verdict_counts": {
+    "CONFIRMED_CANDIDATE_FAILURE": 20
+  },
+  "checker_errors": 0,
+  "confirmed_candidate_failures": 20,
+  "checks": [
+    {
+      "evaluation_id": "chatgpt-t08:HumanEval/9:86:run0",
+      "task_id": "HumanEval/9",
+      "model_key": "chatgpt-t08",
+      "category": "negatives",
+      "input": [
+        [
+          -1
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -1
+      ],
+      "brute_force": [
+        -1
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": [
+          0
+        ]
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "chatgpt-t08:HumanEval/9:74:run1",
+      "task_id": "HumanEval/9",
+      "model_key": "chatgpt-t08",
+      "category": "negatives",
+      "input": [
+        [
+          -1
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -1
+      ],
+      "brute_force": [
+        -1
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": [
+          0
+        ]
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "chatgpt-t08:HumanEval/9:66:run2",
+      "task_id": "HumanEval/9",
+      "model_key": "chatgpt-t08",
+      "category": "negatives",
+      "input": [
+        [
+          -1
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -1
+      ],
+      "brute_force": [
+        -1
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": [
+          0
+        ]
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "chatgpt-t08:HumanEval/10:126:run0",
+      "task_id": "HumanEval/10",
+      "model_key": "chatgpt-t08",
+      "category": "whitespace",
+      "input": [
+        "  \n"
+      ],
+      "contract_valid": true,
+      "reference": "  \n  ",
+      "brute_force": "  \n  ",
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": "  \n "
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "chatgpt-t08:HumanEval/11:150:run2",
+      "task_id": "HumanEval/11",
+      "model_key": "chatgpt-t08",
+      "category": "empty_input",
+      "input": [
+        "",
+        ""
+      ],
+      "contract_valid": true,
+      "reference": "",
+      "brute_force": "",
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "crash",
+        "error": "ValueError",
+        "message": "invalid literal for int() with base 2: ''"
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "chatgpt-t08:HumanEval/40:81:run1",
+      "task_id": "HumanEval/40",
+      "model_key": "chatgpt-t08",
+      "category": "negatives",
+      "input": [
+        [
+          0,
+          0,
+          -1
+        ]
+      ],
+      "contract_valid": true,
+      "reference": false,
+      "brute_force": false,
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": null
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/4:15:run1",
+      "task_id": "HumanEval/4",
+      "model_key": "codellama7b-t08",
+      "category": "single_element",
+      "input": [
+        [
+          0.0
+        ]
+      ],
+      "contract_valid": true,
+      "reference": 0.0,
+      "brute_force": 0.0,
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "crash",
+        "error": "ValueError",
+        "message": "Cannot calculate the mean absolute deviation."
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/6:4:run0",
+      "task_id": "HumanEval/6",
+      "model_key": "codellama7b-t08",
+      "category": "empty_input",
+      "input": [
+        " "
+      ],
+      "contract_valid": true,
+      "reference": [],
+      "brute_force": [],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": [
+          0,
+          0
+        ]
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/9:34:run0",
+      "task_id": "HumanEval/9",
+      "model_key": "codellama7b-t08",
+      "category": "negatives",
+      "input": [
+        [
+          -1
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -1
+      ],
+      "brute_force": [
+        -1
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": [
+          0
+        ]
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/9:19:run1",
+      "task_id": "HumanEval/9",
+      "model_key": "codellama7b-t08",
+      "category": "negatives",
+      "input": [
+        [
+          -1
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -1
+      ],
+      "brute_force": [
+        -1
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": [
+          0
+        ]
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/9:85:run1",
+      "task_id": "HumanEval/9",
+      "model_key": "codellama7b-t08",
+      "category": "random_fuzz",
+      "input": [
+        [
+          -2
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -2
+      ],
+      "brute_force": [
+        -2
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": [
+          -1
+        ]
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/9:127:run1",
+      "task_id": "HumanEval/9",
+      "model_key": "codellama7b-t08",
+      "category": "negatives",
+      "input": [
+        [
+          -1
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -1
+      ],
+      "brute_force": [
+        -1
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": [
+          0
+        ]
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/9:10:run1",
+      "task_id": "HumanEval/9",
+      "model_key": "codellama7b-t08",
+      "category": "negatives",
+      "input": [
+        [
+          -1
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -1
+      ],
+      "brute_force": [
+        -1
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": [
+          0
+        ]
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/9:125:run2",
+      "task_id": "HumanEval/9",
+      "model_key": "codellama7b-t08",
+      "category": "random_fuzz",
+      "input": [
+        [
+          -2
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -2
+      ],
+      "brute_force": [
+        -2
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": [
+          -1
+        ]
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/11:14:run0",
+      "task_id": "HumanEval/11",
+      "model_key": "codellama7b-t08",
+      "category": "empty_input",
+      "input": [
+        "",
+        ""
+      ],
+      "contract_valid": true,
+      "reference": "",
+      "brute_force": "",
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "crash",
+        "error": "ValueError",
+        "message": "Input must be a non-empty string"
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/18:179:run2",
+      "task_id": "HumanEval/18",
+      "model_key": "codellama7b-t08",
+      "category": "duplicates",
+      "input": [
+        "",
+        "xx"
+      ],
+      "contract_valid": true,
+      "reference": 0,
+      "brute_force": 0,
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": -1
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/18:179:run2",
+      "task_id": "HumanEval/18",
+      "model_key": "codellama7b-t08",
+      "category": "large_sizes",
+      "input": [
+        "",
+        "xxxx"
+      ],
+      "contract_valid": true,
+      "reference": 0,
+      "brute_force": 0,
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": -3
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/20:23:run2",
+      "task_id": "HumanEval/20",
+      "model_key": "codellama7b-t08",
+      "category": "negatives",
+      "input": [
+        [
+          -1.0,
+          0.0
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -1.0,
+        0.0
+      ],
+      "brute_force": [
+        -1.0,
+        0.0
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": null
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/20:23:run2",
+      "task_id": "HumanEval/20",
+      "model_key": "codellama7b-t08",
+      "category": "zero",
+      "input": [
+        [
+          -1,
+          0
+        ]
+      ],
+      "contract_valid": true,
+      "reference": [
+        -1,
+        0
+      ],
+      "brute_force": [
+        -1,
+        0
+      ],
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "ok",
+        "value": null
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    },
+    {
+      "evaluation_id": "codellama7b-t08:HumanEval/31:120:run0",
+      "task_id": "HumanEval/31",
+      "model_key": "codellama7b-t08",
+      "category": "empty_input",
+      "input": [
+        -1
+      ],
+      "contract_valid": true,
+      "reference": false,
+      "brute_force": false,
+      "reference_matches_bruteforce": true,
+      "replay": {
+        "status": "crash",
+        "error": "AssertionError",
+        "message": "n must be >= 1."
+      },
+      "candidate_differs_from_reference": true,
+      "verdict": "CONFIRMED_CANDIDATE_FAILURE"
+    }
+  ]
+}
