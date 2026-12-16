@@ -1,10 +1,13 @@
-import base64, builtins, json, sys
-_original_import = builtins.__import__
-def _browser_restricted_import(name, globals=None, locals=None, fromlist=(), level=0):
-    if not level and name.partition('.')[0] in {'js', 'pyodide'}:
-        raise ImportError('JavaScript interop is disabled in this test runner.')
-    return _original_import(name, globals, locals, fromlist, level)
-builtins.__import__ = _browser_restricted_import
+import base64, builtins, copy, json, sys
+if not getattr(builtins.__import__, '_ecb_restricted', False):
+    def _make_restricted_import(_orig):
+        def _browser_restricted_import(name, globals=None, locals=None, fromlist=(), level=0):
+            if not level and name.partition('.')[0] in {'js', 'pyodide'}:
+                raise ImportError('JavaScript interop is disabled in this test runner.')
+            return _orig(name, globals, locals, fromlist, level)
+        _browser_restricted_import._ecb_restricted = True
+        return _browser_restricted_import
+    builtins.__import__ = _make_restricted_import(builtins.__import__)
 sys.modules['js'] = None
 sys.modules['pyodide'] = None
 _payload = json.loads(base64.b64decode(__payload_b64).decode('utf-8'))
@@ -28,11 +31,11 @@ else:
         except BaseException: return '<unprintable result>'
     def _failed(_x):
         try:
-            _expected = _reference_fn(_x)
+            _expected = _reference_fn(copy.deepcopy(_x))
         except BaseException as _e:
             return {'reference_error': type(_e).__name__ + ': ' + str(_e)[:300]}
         try:
-            _actual = _candidate_fn(_x)
+            _actual = _candidate_fn(copy.deepcopy(_x))
         except BaseException as _e:
             return {'failed': True, 'expected': _repr(_expected), 'actual': 'raises ' + type(_e).__name__ + ': ' + str(_e)[:300], 'crash': True}
         return {'failed': not _equal(_expected, _actual), 'expected': _repr(_expected), 'actual': _repr(_actual), 'crash': False}

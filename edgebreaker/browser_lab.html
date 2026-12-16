@@ -60,7 +60,7 @@
     <div class="lab-field lab-small"><label for="ecb-reference">Trusted reference function</label><textarea id="ecb-reference" maxlength="20000" spellcheck="false" placeholder="def your_function(value):&#10;    # A simple, trusted version&#10;    ..."></textarea><p class="lab-limit">Reference and candidate must define the selected function name and accept one positional argument. Keep reference code independent and straightforward.</p></div>
   </div>
 
-  <div class="lab-warning">Limits: one pure, synchronous Python function; one argument; built-in scalar/list types; up to 32 generated cases. The worker is killed after 6 seconds; the pinned Pyodide 314.1.0.dev0 snapshot has a configured 128 MiB WebAssembly heap cap. Ordinary Python-to-JavaScript interop and network APIs are blocked. This is a convenience sandbox, not a security boundary for deliberately malicious code. The development runtime is experimental; replace it with a stable capped build before public release. This lightweight checker is not a proof or a full Python environment.</div>
+  <div class="lab-warning">Limits: one pure, synchronous Python function; one argument; built-in scalar/list types; up to 32 generated cases. The worker is killed after 6 seconds; the pinned Pyodide 315.0.0-alpha.3 pre-release runtime has a configured 128 MiB WebAssembly heap cap. Ordinary Python-to-JavaScript interop and network APIs are blocked. This is a convenience sandbox, not a security boundary for deliberately malicious code. The pre-release runtime is experimental; replace it with a stable capped build before public release. This lightweight checker is not a proof or a full Python environment.</div>
   <div class="lab-actions"><button type="button" id="ecb-run" class="lab-primary">Run tests in this browser</button><span id="ecb-status" class="lab-status" role="status" aria-live="polite">Choose an example or enter a function and reference.</span></div>
   <div id="ecb-output" aria-live="polite"></div>
 
@@ -103,14 +103,14 @@
         ['large negative',-1000000.5],['negative fraction',-0.5],['near zero',-1e-6],['zero',0],['small positive',1e-6],['fraction',0.5],['large positive',1000000.5]
       ].map(([category,input])=>({category,input}));
       if (type === 'str') return [
-        ['empty string',''],['single character','a'],['uppercase','A'],['whitespace',' '],['repeated characters','aa'],['two characters','ab'],['newline','a\\na'],['precomposed Unicode','é'],['combining Unicode','e\\u0301'],['emoji','🙂'],['long string','x'.repeat(128)]
+        ['empty string',''],['single character','a'],['uppercase','A'],['whitespace',' '],['repeated characters','aa'],['two characters','ab'],['newline','a\na'],['precomposed Unicode','é'],['combining Unicode','e\u0301'],['emoji','🙂'],['long string','x'.repeat(128)]
       ].map(([category,input])=>({category,input}));
       const rows = type === 'list[int]' ? [
         ['empty list',[]],['singleton zero',[0]],['singleton positive',[1]],['singleton negative',[-1]],['duplicate values',[1,1]],['ascending values',[1,2]],['descending values',[2,1]],['mixed signs',[-2,0,2]],['large magnitudes',[1000000,-1000000]],['repeated zero',[0,0,1]]
       ] : type === 'list[float]' ? [
         ['empty list',[]],['singleton zero',[0]],['singleton fraction',[0.5]],['negative fraction',[-1.5]],['duplicate values',[1,1]],['ascending values',[1,2]],['descending values',[2,1]],['mixed signs',[-2,0,2]],['near zero',[1e-6,-1e-6]]
       ] : [
-        ['empty list',[]],['empty string item',['']],['singleton',['a']],['uppercase item',['A']],['duplicate values',['a','a']],['different values',['a','b']],['emoji',['🙂']],['empty and non-empty',['','a']],['Unicode normalization',['é','e\\u0301']]
+        ['empty list',[]],['empty string item',['']],['singleton',['a']],['uppercase item',['A']],['duplicate values',['a','a']],['different values',['a','b']],['emoji',['🙂']],['empty and non-empty',['','a']],['Unicode normalization',['é','e\u0301']]
       ];
       return rows.map(([category,input])=>({category,input})).slice(0,32);
     }
