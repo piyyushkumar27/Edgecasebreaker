@@ -173,4 +173,4 @@ python -m pytest
 
 ## License and publication
 
-Project code is MIT-licensed. Upstream dataset/sample licenses and notices are retained in `data/benchmarks/` and `data/raw/`. This project is only saved in the workspace; it has **not** been published. Ask before publishing it anywhere.
+Project code is MIT-licensed. Upstream dataset/sample licenses and notices are retained in `data/benchmarks/` and `data/raw/`. The source repository is published at [piyyushkumar27/Edgecasebreaker](https://github.com/piyyushkumar27/Edgecasebreaker). The public Streamlit deployment is intentionally on hold until the browser test runner can use a stable Pyodide build with the configured memory cap.
